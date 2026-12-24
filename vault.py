@@ -3,7 +3,7 @@
   python vault.py key                     write bundle.pub (safe to share) from the PASSCODE secret
   python vault.py seal  <folder>          lock a folder into app.enc, using only bundle.pub
   python vault.py open  <folder>          unlock app.enc into a folder (needs PASSCODE)
-  python vault.py page  <in.html> <dir>   lock a web page into a folder (needs PASSCODE)
+  python vault.py page  <in.html> <dir>   lock the readings beside it into a folder (needs PASSCODE)
 """
 import base64, hashlib, io, os, sys, tarfile
 from cryptography.hazmat.primitives import hashes
@@ -64,14 +64,21 @@ def unseal(folder):
 
 
 def page(src, out):
-    iv = os.urandom(12)
-    data = AESGCM(secrets()[0]).encrypt(iv, open(src, 'rb').read(), None)
+    """Locks every reading in the 'days' folder beside src, one file each. The page opens the right one by Sydney's date."""
+    k, folder = AESGCM(secrets()[0]), os.path.join(os.path.dirname(os.path.abspath(src)), 'days')
+    names = sorted(n[:-5] for n in os.listdir(folder) if n.endswith('.html'))
+    if not names:
+        sys.exit('No readings to lock.')
+    os.makedirs(os.path.join(out, 'days'), exist_ok=True)
+    for n in names:
+        iv = os.urandom(12)
+        data = iv + k.encrypt(iv, open(os.path.join(folder, n + '.html'), 'rb').read(), n.encode())
+        open(os.path.join(out, 'days', n + '.bin'), 'wb').write(data)
     html = open(here('lock.html'), encoding='utf-8').read()
-    html = html.replace('__SALT__', b64(salt())).replace('__ROUNDS__', str(ROUNDS)).replace('__DATA__', b64(iv + data))
-    os.makedirs(out, exist_ok=True)
+    html = html.replace('__SALT__', b64(salt())).replace('__ROUNDS__', str(ROUNDS)).replace('__DAYS__', ','.join(names))
     for n in ('index.html', 'daily_reading.html'):
         open(os.path.join(out, n), 'w', encoding='utf-8').write(html)
-    print('Locked the page')
+    print(f'Locked {len(names)} days')
 
 
 if __name__ == '__main__':
