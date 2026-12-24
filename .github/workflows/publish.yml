@@ -1,0 +1,60 @@
+name: Publish today's page
+
+on:
+  schedule:
+    # Ready by 6am Sydney. Times are UTC. GitHub often starts late, so begin
+    # early and run again an hour later as a backup.
+    - cron: '17 17 * * *'
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      PASSCODE: ${{ secrets.PASSCODE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q -r requirements.txt
+
+      - name: Write the public key
+        run: python vault.py key
+
+      - name: Build and lock the page
+        id: build
+        run: |
+          if [ ! -f app.enc ]; then echo "No app.enc yet, so only the key was written."; exit 0; fi
+          python vault.py open "$RUNNER_TEMP/app"
+          (cd "$RUNNER_TEMP/app" && python astro_engine.py) > /dev/null 2>&1 || { echo "The reading could not be built."; exit 1; }
+          python vault.py page "$RUNNER_TEMP/app/daily_reading.html" _site
+          TZ=Australia/Sydney date +%F > last_updated.txt
+          echo "ready=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Save progress
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bundle.pub
+          [ -f last_updated.txt ] && git add last_updated.txt
+          git diff --staged --quiet || git commit -m "Update"
+          git pull --rebase origin main
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.ready == 'yes'
+        with:
+          path: _site
+      - id: deploy
+        if: steps.build.outputs.ready == 'yes'
+        uses: actions/deploy-pages@v4
