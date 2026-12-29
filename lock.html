@@ -22,8 +22,10 @@ label{display:block;text-align:left;font-size:14px;margin-bottom:6px;color:#c9b8
 #go:disabled{opacity:.6}
 #msg{min-height:26px;margin-top:12px;font-size:15px;color:#f0a07c}
 #wait{font-size:16px}#again{display:block;margin:16px auto;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#c9a227;color:#1a0900;font:700 16px inherit;font-family:inherit}
-</style></head><body><main>
-<div class="orb" aria-hidden="true">🔮</div><h1>The Daily Divination</h1>
+body.maas{background:radial-gradient(ellipse 110% 55% at 50% 0,rgba(76,92,205,.45),transparent 62%),#060a18;color:#e7ebfa}
+.maas h1{color:#d6deff}.maas label{color:#a6b0d4}.maas .field{border-color:rgba(174,189,245,.45);background:#0d1430}.maas .field:focus-within{outline-color:#d6deff}.maas #show{color:#aebdf5}.maas .keep{color:#e7ebfa}.maas .keep input{accent-color:#aebdf5}.maas #go,.maas #again{background:#aebdf5;color:#0a1030}
+</style></head><body><script>try{if(localStorage.getItem('world')==='maas'){document.body.className='maas';document.querySelector('meta[name="theme-color"]').content='#060a18'}}catch(e){}</script><main>
+<div class="orb" aria-hidden="true">🔮</div><script>if(document.body.className)document.querySelector('.orb').textContent='🌙'</script><h1>The Daily Divination</h1>
 <div id="wait" role="status"></div><form id="f"><label for="code">Passcode</label>
 <div class="field"><input id="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" id="show">Show</button></div>
 <label class="keep"><input type="checkbox" id="keep" checked> Stay unlocked on this device</label>
